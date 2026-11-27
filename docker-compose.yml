@@ -1,0 +1,73 @@
+services:
+  namenode:
+    build:
+      context: .
+      args:
+        HADOOP_VERSION: 3.5.0
+    image: hadoop-lab:3.5.0
+    container_name: hadoop-namenode
+    hostname: namenode
+    environment:
+      ENABLE_SSH: "true"
+      HADOOP_PASSWORD: ${HADOOP_PASSWORD:-HadoopLab@2026}
+    ports:
+      - "2222:22"
+      - "9870:9870"
+    volumes:
+      - namenode_data:/data/hdfs/namenode
+      - ./ssh/authorized_keys:/run/ssh/authorized_keys:ro
+    command: ["hdfs", "namenode"]
+    networks: [hadoop]
+
+  datanode1:
+    image: hadoop-lab:3.5.0
+    build:
+      context: .
+      args:
+        HADOOP_VERSION: 3.5.0
+    container_name: hadoop-datanode1
+    hostname: datanode1
+    depends_on: [namenode]
+    volumes:
+      - datanode1_data:/data/hdfs/datanode
+    command: ["hdfs", "datanode"]
+    networks: [hadoop]
+
+  datanode2:
+    image: hadoop-lab:3.5.0
+    container_name: hadoop-datanode2
+    hostname: datanode2
+    depends_on: [namenode]
+    volumes:
+      - datanode2_data:/data/hdfs/datanode
+    command: ["hdfs", "datanode"]
+    networks: [hadoop]
+
+  resourcemanager:
+    image: hadoop-lab:3.5.0
+    container_name: hadoop-resourcemanager
+    hostname: resourcemanager
+    depends_on: [namenode]
+    ports:
+      - "8088:8088"
+    command: ["yarn", "resourcemanager"]
+    networks: [hadoop]
+
+  nodemanager:
+    image: hadoop-lab:3.5.0
+    container_name: hadoop-nodemanager
+    hostname: nodemanager
+    depends_on: [resourcemanager, datanode1, datanode2]
+    ports:
+      - "8042:8042"
+    command: ["yarn", "nodemanager"]
+    networks: [hadoop]
+
+networks:
+  hadoop:
+    driver: bridge
+
+volumes:
+  namenode_data:
+  datanode1_data:
+  datanode2_data:
